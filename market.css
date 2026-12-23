@@ -1,0 +1,178 @@
+/* Two aligned sides per fixture. Preserve the original ledger as the second view. */
+.views{display:flex;align-items:center;gap:24px;position:relative}
+.views button{font-size:22px;letter-spacing:-.045em;font-weight:630;color:#697793;line-height:1.15;position:relative;white-space:nowrap}
+.views button[aria-pressed=true]{color:var(--ink)}
+.views button[aria-pressed=true]::after{content:"";background:var(--blue);border-radius:2px;height:3px;width:100%;position:absolute;bottom:-11px}
+.views button:hover{color:var(--blue)}
+.ledgerhead{margin-bottom:18px;border-bottom:1px solid var(--edge);padding-bottom:6px}
+.ledgerhead #download{margin-bottom:4px}
+.ledgerhead:has(+.bar #marketTools:not([hidden])){margin-bottom:12px}
+.clubs span strong{margin-left:5px;color:white;font-weight:700}
+#marketTools,.modeltoolbar,.clubline,.ask,.odds,.sorter{display:flex;align-items:center}
+#marketTools{gap:10px;font-size:12px;color:var(--muted)}
+#edgeHelp{color:var(--blue);font-weight:570;gap:5px}
+#edgeHelp svg{width:15px}
+#quoted{padding-left:10px;border-left:1px solid #c8d1e1}
+.modeltoolbar{justify-content:space-between;gap:12px;margin-bottom:12px}
+.filters#modelFilters button{font-size:12.5px}
+.sorter{position:relative;font-size:12.5px;font-weight:540;color:#415575}
+.sorter select{text-align:right;padding:6px 21px 6px 6px}
+.sorter .ic{position:absolute;right:3px;width:13px;height:13px;pointer-events:none}
+.modelTable{background:white;border:1px solid var(--edge);border-radius:15px;overflow:hidden}
+.mgrid{display:grid;grid-template-columns:1fr 1.33fr 1.12fr 1.04fr .68fr .92fr 18px;gap:5px clamp(14px,2.8vw,38px);text-align:left;align-items:center;padding:0 24px}
+.heads{background:#eef2f8;min-height:44px;color:#5a6983;font-size:12px;font-weight:550}
+.heads span:nth-child(n+3){text-align:right}
+.heads span:nth-child(4){text-align:left;padding-left:clamp(8px,1vw,16px)}
+.matchrow{border-top:1px solid #e5eaf2}
+.comparison{width:100%;font-weight:500;padding-top:16px;padding-bottom:16px;min-height:103px;font-size:14px;color:#31405d;line-height:1.3}
+.comparison:hover,.comparison[aria-expanded=true],.moreMarket{background:#f8faff}
+.comparison:focus-visible{outline-offset:-3px}
+.comparison .when{grid-row:1 / 3;grid-column:1;display:flex;flex-direction:column;align-items:flex-start;gap:5px;font-size:13px;font-weight:570;line-height:1.25;color:#253655}
+.when small{font-size:12px;font-weight:480;color:var(--muted);display:block;margin-top:3px;white-space:nowrap}
+.stage{font-size:10.5px;font-weight:570;background:#eaf0f9;color:#516582;padding:3px 7px;border-radius:5px;white-space:nowrap}
+.stage.locked{background:#e5edff;color:#1745bb}
+.stage.decision{background:#e3f5ef;color:#096552}
+.stage.checking,.stage.missed,.stage.unavailable{background:#fcf0e1;color:#895012}
+.comparison .expand{grid-column:7;grid-row:1/3;justify-self:end;width:15px;color:#8190ab}
+.comparison[aria-expanded=true] .expand{transform:rotate(90deg)}
+.clubline{gap:9px}
+.clubline .team{gap:9px}
+.clubline .team b{min-width:33px}
+.clubline .token{width:27px;height:27px}
+.clubline .token:before{left:8px}
+.clubline .token:after{left:16.5px}
+.clubtitle{font-size:13px;font-weight:460;color:#566882;white-space:nowrap}
+.odds,.estFee,.ppcell{text-align:right}
+.odds{display:grid;grid-template-columns:1fr 60px;gap:10px;align-items:center}
+.odds i{height:6px;border-radius:5px;background:#e8edf6;display:block;overflow:hidden}
+.odds i:before{content:"";display:block;height:100%;width:var(--share);border-radius:5px;background:#aabbdc}
+.odds.fav{color:#1a4ac4;font-weight:710}
+.fav i:before{background:#3464de}
+.ask{padding-left:clamp(8px,1vw,16px);gap:11px;font-weight:620;color:#233353}
+.ask small{color:#5d708c;font-weight:480;font-size:11.5px;white-space:nowrap}
+.estFee{color:#68758b;font-size:13px}
+.edge{padding:4px 8px;font-size:13.5px;font-weight:600;white-space:nowrap;border-radius:6px;display:inline-block;text-align:right}
+.clears{background:#def6ec;color:#00634c;font-weight:690}
+.below{color:#2f4769}
+.underzero{color:#a43d53}
+.edge.inactive{color:#7a849c}
+.moreMarket{padding:0 24px 19px;line-height:1.6;color:#475978;font-size:13px}
+.moreMarket p b{color:#233753}
+.moreMarket p+p{margin-top:3px}
+.routes{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:14px 0}
+.routes section{padding:14px 18px;border:1px solid var(--edge);background:#fff;border-radius:11px}
+.routes b{display:block;font-size:15px;color:#1e3050;margin-bottom:5px}
+.routes i{color:#7b87a0;padding:0 4px;font-style:normal}
+.routes p{border-top:1px solid #e5ebf6;padding-top:7px;margin-top:7px;color:#344965}
+.timing{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 18px;font-size:12px;color:#61718d;margin-top:10px}
+#marketWarning{margin:8px 0 12px;color:#844e10;font-size:13px}
+.footnote{font-size:12px;color:var(--muted);line-height:1.6;margin-top:12px}
+@media(max-width:1050px){
+ .mgrid{grid-template-columns:.97fr 1.22fr .84fr 1fr .59fr .9fr 15px;column-gap:14px;padding-left:17px;padding-right:17px}
+ .ask{gap:6px;padding-left:5px}.ask small{font-size:10.5px}
+ .heads span:nth-child(4){padding-left:5px}
+ .clubline,.clubline .team{gap:7px}.clubtitle{font-size:12px}
+ .comparison{font-size:13px}
+ .odds{gap:5px;grid-template-columns:1fr 55px}
+ .edge{font-size:13px;padding:4px 6px}
+}
+@media(max-width:930px){
+ .mgrid{grid-template-columns:1.08fr .87fr .87fr 1.1fr .75fr 1.1fr 14px;column-gap:14px}
+ .clubtitle{display:none}
+ .odds{display:flex;justify-content:flex-end}
+ .odds i{display:none}
+ .views button{font-size:20px}.meter{display:none}
+ .ask{display:block}.ask small{display:block;font-size:10px}
+ .comparison{min-height:110px}
+ .comparison .when{font-size:12.5px}
+ .moreMarket{padding-left:16px;padding-right:16px}
+ .heads{font-size:11.5px}
+ .routes{gap:10px}
+ .routes section{padding:12px}
+ .clubs span strong{margin-left:2px}
+}
+@media(max-width:720px){
+ .views{gap:18px}.views button{font-size:18px}
+ .views button[aria-pressed=true]::after{bottom:-15px}
+ .ledgerhead{padding-bottom:5px;margin:22px 0 12px;gap:8px}
+ .ledgerhead:has(+.bar #marketTools:not([hidden])){margin-bottom:8px}
+ #download{padding:8px 10px;font-size:11.5px}
+ #download span{display:none}
+ #download{width:35px}
+ #marketTools{font-size:11.5px;gap:6px;flex-wrap:wrap}
+ #edgeHelp{font-size:12px}
+ #quoted{border:0;padding:0}
+ .bar:has(#marketTools:not([hidden])){display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px}
+ .sorter select{font-size:11.5px;padding-left:0;padding-right:15px;max-width:106px}
+ .sorter .ic{right:1px}
+ .filters#modelFilters{width:auto;gap:0}
+ .filters#modelFilters button{padding:7px 8px;font-size:11.5px;gap:4px}
+ .modeltoolbar{gap:6px;margin-bottom:10px}
+ .modelTable{border-radius:12px}
+ .mgrid{grid-template-columns:1fr .85fr .84fr 1.1fr;column-gap:8px;padding-left:14px;padding-right:14px}
+ .heads{min-height:34px;font-size:11.5px}
+ .heads span:nth-child(1),.heads span:nth-child(5),.heads span:nth-child(7),.estFee{display:none}
+ .heads span:nth-child(4){text-align:right;padding:0}
+ .comparison{position:relative;min-height:0;padding-top:11px;padding-bottom:12px;row-gap:7px}
+ .comparison .when{grid-column:1/-1;grid-row:1;display:flex;align-items:center;flex-direction:row;gap:5px;font-size:12px;justify-content:space-between;padding-right:20px;margin-bottom:3px}
+ .comparison .expand{position:absolute;top:12px;right:12px;width:13px}
+ .when small{margin:0 0 0 4px;display:inline;font-size:11.5px}
+ .stage{font-size:10px}
+ .clubline .team{font-size:13px;gap:6px}.clubline .team b{min-width:0}
+ .clubline .token{width:23px;height:23px}.clubline .token:before{left:6px}.clubline .token:after{left:14.5px}
+ .ask{padding:0;text-align:right;font-size:13px}
+ .ask small{font-size:9px;line-height:1.12}
+ .edge{font-size:12.5px;padding:4px;letter-spacing:-.035em}
+ .moreMarket{font-size:12.5px;padding:0 14px 14px}
+ .routes{grid-template-columns:1fr;gap:9px;margin:10px 0}
+ .routes b{font-size:14px}
+ .timing{font-size:11px}
+ .footnote{font-size:11.5px}
+}
+@media(min-width:510px) and (max-width:720px){
+ .clubtitle{display:block}.mgrid{grid-template-columns:1.5fr .95fr .9fr 1fr}
+}
+@media(max-width:385px){
+ .views{gap:13px}.views button{font-size:16.5px}
+ .mgrid{column-gap:5px;padding-left:9px;padding-right:9px}
+ .filters#modelFilters button{font-size:10.5px;padding:6px}
+ .filters#modelFilters button span{min-width:13px;font-size:10px}
+ .sorter select{font-size:10.5px;padding-right:13px;max-width:90px}
+ .heads{font-size:10.5px}
+ .edge{font-size:11.5px}
+ .odds,.ask{font-size:12px}.clubline .team{font-size:12px}
+ .clubs span strong{display:block;font-size:11px;margin-top:3px}
+ .match{min-height:250px}
+ .comparison .when{font-size:11.5px}
+ .when small{font-size:11px}
+ #marketTools{font-size:10.5px}
+ .clubs span{line-height:1.3}
+}
+
+@media(max-width:720px){
+ .longLabel{display:none}
+ .heads span:nth-child(5),.estFee{display:block}
+ .mgrid{grid-template-columns:1fr 1.05fr .94fr .78fr 1.35fr;column-gap:6px}
+ .estFee{font-size:11.5px}
+ .mgrid.heads{font-size:11px}
+ .odds{font-weight:560}
+ .ask small{display:none}
+ .heads span:nth-child(4):after{content:" ask"}
+}
+@media(min-width:510px) and (max-width:720px){
+ .mgrid{grid-template-columns:1.6fr .94fr .95fr .74fr 1fr}
+ .ask small{display:block}
+}
+@media(max-width:385px){
+ .mgrid{grid-template-columns:1fr 1fr .8fr .75fr 1.32fr;column-gap:4px}
+ .mgrid.heads{font-size:10px}
+ .heads span:nth-child(4):after{content:""}
+ .estFee{font-size:11px}
+ .clubline .team{gap:3px}
+ .clubline .token{width:19px;height:19px}
+ .clubline .token:before{left:6px;width:4px}
+ .clubline .token:after{left:12px;width:1px}
+ .edge{padding-left:2px;padding-right:2px}
+}
+
+.savednote{margin-bottom:17px;color:var(--muted);font-size:13px}.savednote a{color:var(--blue)}

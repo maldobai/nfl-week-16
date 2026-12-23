@@ -11,8 +11,10 @@
 <link rel="icon" href="ball.svg">
 <link rel="preload" as="font" href="fonts/inter.woff2" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="board.css">
+<link rel="stylesheet" href="market.css">
 <script defer src="art.js"></script>
-<script defer src="board.js"></script>
+<script defer src="market.js"></script>
+<script defer src="board.js?v=2"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true"><defs>
@@ -54,12 +56,19 @@
 <div class="kick"><svg class="ic"><use href="#clock"/></svg><span id="kick">Loading matchup…</span></div>
 </article>
 </section>
-<section aria-labelledby="ledger-title">
-<div class="ledgerhead"><h2 id="ledger-title">Game log</h2><div class="meter"><span id="progress"></span><span id="progresstext"></span></div>
+<section aria-label="Game details" id="weeklyReport">
+<div class="ledgerhead"><nav class="views" aria-label="Change game view">
+<button id="viewMarket" aria-controls="modelLog" aria-pressed="true">Model vs Kalshi</button>
+<button id="viewLedger" aria-controls="tradeLog" aria-pressed="false">Game log</button></nav>
+<div class="meter" id="meter" hidden><span id="progress"></span><span id="progresstext"></span></div>
 <span class="spacer"></span><button id="download" aria-label="Export CSV" title="Download the full game log as a CSV file"><svg class="ic"><use href="#save"/></svg><span>Export CSV</span></button>
 </div>
 <div class="bar">
-<div class="filters" role="group" aria-label="Game log filters">
+<div id="marketTools">
+<button id="edgeHelp" aria-label="How after-fee edge is calculated">After-fee edge <svg class="ic"><use href="#info"/></svg></button>
+<span id="quoted">Checking prices…</span>
+</div>
+<div class="filters" id="tradeTools" role="group" aria-label="Game log filters" hidden>
 <button data-view="all" aria-pressed="true">All games <span id="allCount">16</span></button>
 <button data-view="filled" aria-pressed="false">Trades <span id="tradeCount">0</span></button>
 <button data-view="open" aria-pressed="false">Open <span id="openCount">0</span></button>
@@ -67,7 +76,22 @@
 </div>
 <label class="zone"><svg class="ic"><use href="#clock"/></svg><select id="zone" aria-label="Time zone"><option value="America/Chicago">Central time</option><option value="America/New_York">Eastern time</option><option value="America/Denver">Mountain time</option><option value="America/Los_Angeles">Pacific time</option><option value="UTC">UTC</option></select><svg class="ic down"><use href="#arrow"/></svg></label>
 </div>
-<div class="log">
+<div id="modelLog">
+<div class="modeltoolbar">
+<div class="filters" id="modelFilters" role="group" aria-label="Filter comparisons">
+<button id="showAllGames" aria-pressed="true">All games <span>16</span></button>
+<button id="showEdges" aria-pressed="false">Edge ≥ 6 pp <span id="edgeCount">—</span></button>
+</div>
+<label class="sorter"><select id="sortGames" aria-label="Sort comparisons"><option value="time">Kickoff order</option><option value="edge">Highest edge</option></select><svg class="ic down"><use href="#arrow"/></svg></label>
+</div>
+<p id="marketWarning" role="status" hidden></p>
+<div class="modelTable">
+<div class="heads mgrid" aria-hidden="true"><span>Kickoff</span><span>Team</span><span>Model win</span><span>Kalshi<span class="longLabel"> ask</span></span><span><span class="longLabel">Est. </span>Fee</span><span>Net edge</span><span></span></div>
+<div id="marketRows" aria-live="polite"><div class="noitems">Loading game comparisons…</div></div>
+</div>
+<p class="footnote">Blue marks the model favorite. Green marks an estimated edge of at least 6 percentage points after fees. Expand a game for both quotes and the calculation.</p>
+</div>
+<div class="log" id="tradeLog" hidden>
 <div class="columns" aria-hidden="true"><span>Matchup</span><span>Kickoff</span><span>Status</span><span>Position</span><span>Paid</span><span>Fees</span><span>Net profit</span><span></span></div>
 <div id="games" aria-live="polite"></div>
 </div>

@@ -47,6 +47,7 @@ function featuredGame(){
  el('picture').innerHTML=matchupSVG(g.away,g.home);
  el('visitor').innerHTML=`<b>${g.away}</b><span>${nick(g.away)}</span>`;
  el('host').innerHTML=`<b>${g.home}</b><span>${nick(g.home)}</span>`;
+ featuredOdds(g);
  text('kick',day(g.kickoff,true)+' · '+hour(g.kickoff,true));
 }
 function upcoming(){const n=data.games.findIndex(g=>g.kickoff>now()&&g.state==='scheduled');return n<0?15:n}
@@ -106,7 +107,7 @@ function freshness(){
  const age=now()-t;
  const slow=age>3600*2.5&&!data.final;
  el('dot').className=(slow||networkIssue)?'old':'ok';
- text('asof',(data.final?'Final · ':'Updated ')+day(t)+' · '+hour(t,true));
+ text('asof',(data.final?'Final · ':'P&L ')+day(t)+' · '+hour(t,true));
  warning.hidden=!slow&&!networkIssue;
  if(!warning.hidden)text('warning',networkIssue?'The latest update could not be verified. Showing the last confirmed report.':'This report is more than two hours old. Recent fills or payouts may be missing.');
 }
@@ -124,7 +125,7 @@ function draw(){
  text('progresstext',decisions+' of 16 checked');
  el('progress').innerHTML=data.games.map(g=>`<i class="${confirmed(g)?'fill':g.state==='scheduled'?'':'done'}"></i>`).join('');
  if(automatic||featured===null)featured=upcoming();
- featuredGame();plot();log();freshness();
+ initialCompare();featuredGame();plot();log();modelRows();freshness();
 }
 function activity(s){
  const list=[];
@@ -164,9 +165,9 @@ function news(){
 }
 function exportCSV(){
  if(!data)return;
- const lines=[['Away','Home','Kickoff UTC','State','Team','Contract','Side','Quantity','Entry USD','Fees USD','Paid USD','Payout USD','Net USD','Settlement UTC']];
+ const lines=[['Away','Home','Kickoff UTC','State','Team','Contract','Side','Quantity','Entry USD','Fees USD','Paid USD','Payout USD','Net USD','Settlement UTC',...compareHeaders]];
  for(const g of data.games){
-  lines.push([g.away,g.home,new Date(g.kickoff*1000).toISOString(),phase[g.state],g.team||'',g.contract||'',g.side||'',g.quantity||0,...['cost','fees','paid','payout','net'].map(k=>Number.isFinite(g[k])?decimal(g[k]):''),settled(g)?new Date(g.settled*1000).toISOString():'']);
+  lines.push([g.away,g.home,new Date(g.kickoff*1000).toISOString(),phase[g.state],g.team||'',g.contract||'',g.side||'',g.quantity||0,...['cost','fees','paid','payout','net'].map(k=>Number.isFinite(g[k])?decimal(g[k]):''),settled(g)?new Date(g.settled*1000).toISOString():'',...compareFields(g)]);
  }
  const link=document.createElement('a'),url=URL.createObjectURL(new Blob([lines.map(r=>r.join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
  link.href=url;link.download='week-16-results.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -188,6 +189,7 @@ function accept(s){
 async function load(){
  if(busy)return;
  busy=true;el('refresh').classList.add('busy');
+ const secondary=loadComparisons();
  const remote=location.hostname==='maldobai.github.io';
  const src=remote?rawFeed:'score.json';
  try{
@@ -200,8 +202,9 @@ async function load(){
   if(!data&&remote){
     try{const r=await fetch('score.json',{cache:'no-store'});if(r.ok)accept(verify(await r.json()))}catch{}
   }
- }finally{freshness();el('refresh').classList.remove('busy');busy=false}
+ }finally{await secondary;freshness();el('refresh').classList.remove('busy');busy=false}
 }
+bindMarkets();
 el('refresh').onclick=load;
 el('zone').onchange=()=>{zone=el('zone').value;if(data)draw()};
 for(const [k,dir] of [['prev',-1],['next',1]])el(k).onclick=()=>{if(!data)return;automatic=false;featured=(featured+dir+16)%16;featuredGame()};
