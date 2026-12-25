@@ -81,10 +81,11 @@ function featuredOdds(g){
  }
 }
 function rowInfo(g,m){
- if(!m)return '<p>The comparison feed is unavailable. Check the game log for confirmed trades.</p>';
+ if(!m)return decisionDetail(g)+'<p>The comparison feed is unavailable. Check the game log for confirmed trades.</p>';
  const isPre=m.phase==='preview', isDecision=m.phase==='decision';
- let note=isPre?'Early projection. The lineup can change before the one-hour lock.':isDecision?'The recorded 15-minute book is frozen for review. The actual entry may differ.':m.phase==='locked'?'The model is locked. Quotes can still move until the 15-minute check.':m.phase==='waiting'?'Waiting for the recorded one-hour model lock.':m.phase==='checking'?'Waiting for the recorded 15-minute quote.':'No verified pregame comparison is available. Later prices are never substituted.';
+ let note=isPre?'Early projection. The lineup can change before the one-hour lock.':isDecision?'The two quotes below were recorded at the 15-minute decision.':m.phase==='locked'?'The model is locked. Quotes can still move until the 15-minute check.':m.phase==='waiting'?'Waiting for the recorded one-hour model lock.':m.phase==='checking'?'Waiting for the recorded 15-minute quote.':'No verified pregame comparison is available. Later prices are never substituted.';
  let body=`<p><b>${teams[g.away][0]} at ${teams[g.home][0]}</b> · ${day(g.kickoff)} at ${hour(g.kickoff,true)}</p><p>${note}</p>`;
+ if(g.decision)body+=decisionDetail(g);
  if(m.prices){
    body+='<div class="routes">'+legs.map(k=>{
      const v=m.prices[k],op=g[k==='home'?'away':'home'];
@@ -92,13 +93,13 @@ function rowInfo(g,m){
      const noTrade=!v.eligible?'No eligible size or spread.':`${pct(probability(m,k))} − ${cents(v.ask)} − ${cents(v.fee)} = <strong>${pp(v.edge)}</strong>`;
      return `<section><b>${g[k]} · ${nick(g[k])}</b><div>${g[k]} YES ${cents(v.yesAsk)} <i>or</i> ${op} NO ${cents(v.opposingNoAsk)}</div><div>${v.eligible?'Using':'Displayed'} ${route} · ${cents(v.spread)} spread</div><p>${noTrade}</p></section>`;
    }).join('')+'</div>';
-   if(m.prices.qualifies){
+   if(!g.decision&&m.prices.qualifies){
      const side=m.prices[m.prices.best];
      body+=`<p>${isDecision?'At the decision':'At this quote'}, <b>${side.contract} ${side.side}</b> meets the 6 pp threshold for ${teams[g[m.prices.best]][0]}. ${confirmed(g)?'See the game log for the actual fill.':'This comparison does not confirm a trade.'}</p>`;
-   }else body+='<p>Neither side clears both the liquidity and 6 pp edge requirements.</p>';
+   }else if(!g.decision)body+='<p>Neither side clears both the liquidity and 6 pp edge requirements.</p>';
  }else if(m.old)body+='<p>The last quote is no longer current. Its edge is hidden.</p>';
  const stamps=[m.modelAt&&`${isPre?'Projected':'Locked'} ${minuteStamp(m.modelAt)}`,m.rosterAt&&`Oldest lineup used ${minuteStamp(m.rosterAt)}`,m.quotedAt&&`Book ${minuteStamp(m.quotedAt)}`];
- return body+`<div class="timing">${stamps.filter(Boolean).join(' &nbsp; / &nbsp; ')}<span>Price decision ${hour(g.kickoff-900,true)} · Recheck ${hour(g.kickoff-840,true)}</span></div>`
+ return body+`<div class="timing">${stamps.filter(Boolean).join(' &nbsp; / &nbsp; ')}<span>Price decision ${hour(g.kickoff-900,true)}${g.decision&&g.decision.code!=='qualified'?' · No recheck required':' · Recheck '+hour(g.kickoff-840,true)}</span></div>`
 }
 function edgeCell(v){
  if(!v?.eligible)return '<span class="edge inactive">—</span>';
@@ -141,6 +142,7 @@ function modelRows(){
      <span class="when"><span>${day(g.kickoff)} <small>${hour(g.kickoff)}</small></span><span class="stage ${kind}">${phaseLabel}</span></span>
      ${modelLine(g,m,'away')}${modelLine(g,m,'home')}${ic('arrow','expand')}
     </button>
+    ${decisionLine(g)}
     <div class="moreMarket" id="market-${g.game}" ${opened?'':'hidden'}>${rowInfo(g,m)}</div></article>`;
  }).join('')||'<div class="noitems"><b>No games match this filter</b>Switch to All games to see every comparison.</div>';
  if(focused)el('marketRows').querySelector('[data-match="'+focused+'"]')?.focus({preventScroll:true});

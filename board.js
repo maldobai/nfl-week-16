@@ -20,6 +20,63 @@ function text(id,value){el(id).textContent=value}
 const day=(t,full=false)=>new Date(t*1000).toLocaleDateString('en-US',{weekday:full?'long':'short',month:'short',day:'numeric',timeZone:zone});
 const hour=(t,tz=false)=>new Date(t*1000).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:zone,...(tz?{timeZoneName:'short'}:{})});
 function count(n,unit){return n+' '+unit+(n===1?'':'s')}
+function checkedDecision(g,whenPublished){
+ const d=g.decision;
+ if(d===undefined){if(g.entryReason!==undefined)throw Error('Orphaned price check');return}
+ const pair=g.away+' at '+g.home;
+ const copy=decisionCopy(d,pair,false);
+ if(!copy||g.kickoff-900>whenPublished)throw Error('Invalid decision');
+ const pass=['below','liquidity'].includes(d.code),selected=d.code==='qualified';
+ if(pass?g.state!=='pass':selected?g.state==='pass'||(g.team&&g.team!==d.team):g.state!=='skipped')throw Error('Decision mismatch');
+ if(g.entryReason!==undefined&&(!selected||!['skipped','unfilled'].includes(g.state)||g.kickoff-840>whenPublished||!decisionCopy({...d,code:g.entryReason},pair,true)))throw Error('Unexpected recheck');
+}
+function decisionView(g){
+ if(!g.decision)return null;
+ const pair=g.away+' at '+g.home;
+ const original=decisionCopy(g.decision,pair,false);
+ const failure=g.entryReason&&decisionCopy({...g.decision,code:g.entryReason},pair,true);
+ const label=confirmed(g)?'Filled':g.state==='pending'?'Verifying':failure?phase[g.state]:original.label;
+ const decision=g.decision.code==='qualified';
+ const reason=failure?failure.reason:decision&&g.state==='pending'?'The order is awaiting confirmation.':original.reason;
+ return {...original,label,reason,qualified:decision,missed:!!failure};
+}
+function stateName(g){return g.state==='scheduled'&&g.decision?.code==='qualified'?'Selected':phase[g.state]}
+function decisionLine(g){
+ const v=decisionView(g);
+ if(!v)return '';
+ const tone=confirmed(g)?'bought':v.missed||g.state==='skipped'?'skipped':v.qualified?'selected':'pass';
+ return '<div class="decisionLine '+tone+'"><b>'+v.label+'</b><strong>'+v.summary+'</strong><span>'+v.reason+'</span><time>'+hour(g.kickoff-900,true)+'</time></div>';
+}
+function decisionDetail(g){
+ const v=decisionView(g);
+ if(!v)return '';
+ const extra=v.qualified?(v.missed?'No position was opened.':confirmed(g)?'The game log includes actual price and fees.':g.state==='pending'?'No fill has been confirmed.':'The price and risk checks are next.'):'No order was placed.';
+ return '<p class="decisionDetail"><b>15-minute decision · '+v.summary+'</b> '+extra+(v.calc?'<span>'+v.calc+'</span>':'')+'</p>';
+}
+function latestCall(){
+ const box=el('latestDecision');
+ const games=data.games.filter(g=>g.decision);
+ box.hidden=!games.length;
+ if(!games.length)return;
+ const last=games.at(-1),v=decisionView(last);
+ const batch=games.filter(g=>g.kickoff===last.kickoff).length;
+ const head=batch>1?batch+' decisions at '+hour(last.kickoff-900,true):'Latest decision';
+ text('lastHeading',head);text('lastTeams',last.away+' at '+last.home+' · '+v.label);
+ text('lastReason',v.summary+' · '+v.reason);text('lastTime',minuteStamp(last.kickoff-900));
+}
+function decisionActivity(g){
+ if(!g.decision)return [];
+ const pair=g.away+' at '+g.home;
+ const result=[];
+ for(const later of g.entryReason?[false,true]:[false]){
+  const d=later?{...g.decision,code:g.entryReason}:g.decision;
+  const copy=decisionCopy(d,pair,later);
+  const title=pair+' · '+copy.label;
+  result.push({key:g.game+(later?'-outcome':'-decision'),time:g.kickoff-(later?840:900),title,msg:copy.msg.slice(title.length+2)});
+ }
+ return result;
+}
+
 function verify(s){
  if(!s||s.schema!==1||s.season!==2026||s.week!==16||s.unit!=='USD micros'||typeof s.final!=='boolean'||!Number.isFinite(Date.parse(s.asOf))||!Array.isArray(s.games)||s.games.length!==16)throw Error('Invalid snapshot');
  const t={fills:0,open:0,settlements:0,contracts:0,fees:0,closedFees:0,paid:0,closedCost:0,openCost:0,gross:0,net:0,payout:0};
@@ -28,6 +85,7 @@ function verify(s){
   const g=s.games[i];
   if(g.game!==i+1||!Object.hasOwn(phase,g.state)||!Number.isInteger(g.kickoff)||g.kickoff<1798161300||g.kickoff>1798506900||g.kickoff<(s.games[i-1]?.kickoff||0))throw Error('Invalid schedule');
   for(const c of [g.away,g.home]){if(typeof c!=='string'||used.has(c)||!Object.hasOwn(teams,c))throw Error('Unknown team');used.add(c)}
+  checkedDecision(g,Date.parse(s.asOf)/1000);
   if(!(openGame(g)||settled(g))){if(['quantity','contract','team','side','fees','net','payout','paid','cost','settled'].some(k=>Object.hasOwn(g,k)))throw Error('Unexpected trade');continue}
   if(!['quantity','cost','fees','paid'].every(k=>Number.isSafeInteger(g[k])&&g[k]>=0)||g.quantity<1||g.quantity>200||g.cost+g.fees!==g.paid||g.paid>2000000||!['YES','NO'].includes(g.side)||![g.away,g.home].includes(g.team)||![g.away,g.home].includes(g.contract)||(g.team===g.contract)!==(g.side==='YES'))throw Error('Trade mismatch');
   t.fills++;t.contracts+=g.quantity;t.fees+=g.fees;t.paid+=g.paid;
@@ -50,7 +108,7 @@ function featuredGame(){
  featuredOdds(g);
  text('kick',day(g.kickoff,true)+' · '+hour(g.kickoff,true));
 }
-function upcoming(){const n=data.games.findIndex(g=>g.kickoff>now()&&g.state==='scheduled');return n<0?15:n}
+function upcoming(){const n=data.games.findIndex(g=>g.kickoff>now()&&g.state==='scheduled'&&!g.decision);return n<0?15:n}
 function plot(){
  const tally=data.games.filter(settled).sort((a,b)=>a.settled-b.settled||a.game-b.game),n=tally.length;
  const chart=el('chart');
@@ -87,14 +145,16 @@ function log(){
   if(confirmed(g)){
    stats+=`<span>Exposure<strong>${teams[g.team][0]}</strong></span><span>Contract<strong>${g.quantity} × ${g.contract} ${g.side}</strong></span><span>Avg. entry<strong>${dollars(Math.round(g.cost/g.quantity))}</strong></span><span>Cost with fees<strong>${dollars(g.paid)}</strong></span><span>Entry fees<strong>${fees}</strong></span>`;
    if(settled(g))stats+=`<span>Payout<strong>${dollars(g.payout)}</strong></span><span>Realized net<strong class="${statusClass(g.net)}">${net}</strong></span><span>Settled<strong>${day(g.settled)} · ${hour(g.settled)}</strong></span>`;
-  }else stats+=`<span>Price recheck<strong>${hour(g.kickoff-840,true)}</strong></span>`;
-  html+=`<article class="row"><button class="line" data-game="${g.game}" aria-expanded="${show}" aria-controls="more-${g.game}" aria-label="${teams[g.away][0]} at ${teams[g.home][0]}, ${day(g.kickoff)} ${hour(g.kickoff)}, ${phase[g.state]}, net ${net}. Show details">
+  }else if(!g.decision||g.decision.code==='qualified')stats+=`<span>Price recheck<strong>${hour(g.kickoff-840,true)}</strong></span>`;
+  else stats+=`<span>Price recheck<strong>Not required</strong></span>`;
+  html+=`<article class="row"><button class="line" data-game="${g.game}" aria-expanded="${show}" aria-controls="more-${g.game}" aria-label="${teams[g.away][0]} at ${teams[g.home][0]}, ${day(g.kickoff)} ${hour(g.kickoff)}, ${stateName(g)}, net ${net}. Show details">
   <span class="pair">${symbol(g.away)}<i>at</i>${symbol(g.home)}</span>
   <span>${day(g.kickoff)}<small>${hour(g.kickoff)}</small></span>
-  <span class="rowstate ${g.state}">${phase[g.state]}</span>
+  <span class="rowstate ${g.state}">${stateName(g)}</span>
   <span class="${g.quantity?'':'nothing'}">${pos}</span><span class="${g.quantity?'':'nothing'}">${g.quantity?dollars(g.paid):'—'}</span><span class="${g.quantity?'':'nothing'}">${fees}</span>
   <span class="netcell ${settled(g)?statusClass(g.net):'nothing'}">${net}</span>${ic('arrow')}</button>
-  <div class="breakdown" id="more-${g.game}" ${show?'':'hidden'}><p><b>${teams[g.away][0]} at ${teams[g.home][0]}.</b> ${why[g.state]}</p><div>${stats}</div></div></article>`;
+  ${decisionLine(g)}
+  <div class="breakdown" id="more-${g.game}" ${show?'':'hidden'}><p><b>${teams[g.away][0]} at ${teams[g.home][0]}.</b> ${g.state==="scheduled"&&g.decision?"Price recheck pending.":why[g.state]}</p>${decisionDetail(g)}<div>${stats}</div></div></article>`;
  }
  el('games').innerHTML=html||`<div class="noitems"><b>${filter==='open'?'No open positions':filter==='settled'?'No settled trades yet':'No confirmed fills yet'}</b>${filter==='open'?'Only positions awaiting payout appear here.':filter==='settled'?'Final payouts and after-fee profit will appear here.':'Filled contracts will appear here with price, quantity and fees.'}</div>`;
 }
@@ -121,14 +181,14 @@ function draw(){
  for(const k of ['gross','fees','exposure'])el(k).classList.toggle('tight',el(k).textContent.length>=8);
  text('roi',t.closedCost?'ROI '+(t.net>0?'+':'')+(100*t.net/t.closedCost).toFixed(1)+'%':'ROI —');
  text('tradeCount',t.fills);text('openCount',t.open);text('settledCount',t.settlements);
- const decisions=data.games.filter(g=>g.state!=='scheduled').length;
+ const decisions=data.games.filter(g=>g.state!=='scheduled'||g.decision).length;
  text('progresstext',decisions+' of 16 checked');
- el('progress').innerHTML=data.games.map(g=>`<i class="${confirmed(g)?'fill':g.state==='scheduled'?'':'done'}"></i>`).join('');
+ el('progress').innerHTML=data.games.map(g=>`<i class="${confirmed(g)?'fill':g.state==='scheduled'&&!g.decision?'':'done'}"></i>`).join('');
  if(automatic||featured===null)featured=upcoming();
- initialCompare();featuredGame();plot();log();modelRows();freshness();
+ initialCompare();featuredGame();plot();log();modelRows();latestCall();freshness();
 }
 function activity(s){
- const list=[];
+ const list=s.games.flatMap(decisionActivity);
  for(const g of s.games.filter(confirmed)){
    const name=g.away+' at '+g.home;
    list.push({key:g.game+'-fill',time:g.kickoff-840,title:name+' · Trade filled',msg:`${g.quantity} × ${g.contract} ${g.side} for ${dollars(g.paid)}, including ${dollars(g.fees)} in fees.`});
@@ -154,9 +214,9 @@ function news(){
  el('new').hidden=true;
  const alerts=activity(data);
  const opts='Notification' in window&&isSecureContext;
- modal('Trade updates',`<p>Realized this week <b>${dollars(data.totals.net,true)}</b> after fees.</p>${opts?'<button id="alerts">'+(notify?'Mute this tab':'Notify me in this tab')+'</button>':''}
- <p class="note" id="notifyInfo">${notify?'Browser alerts are on for this open tab.':'Confirmed entries and settlements appear below. Browser alerts require an open tab.'}</p>`+
-  (alerts.length?alerts.map(a=>`<article><b>${a.title}</b><p>${a.msg}</p><time>${day(a.time)} · ${hour(a.time,true)}</time></article>`).join(''):'<div class="noitems"><b>No trades yet</b>This feed starts with the first confirmed fill.</div>'));
+ modal('Decisions & trade updates',`<p>Realized this week <b>${dollars(data.totals.net,true)}</b> after fees.</p>${opts?'<button id="alerts">'+(notify?'Mute this tab':'Notify me in this tab')+'</button>':''}
+ <p class="note" id="notifyInfo">${notify?'Browser alerts are on for this open tab.':'Passes, selections, rechecks, fills and settlements appear below. Browser alerts require an open tab.'}</p>`+
+  (alerts.length?alerts.map(a=>`<article><b>${a.title}</b><p>${a.msg}</p><time>${day(a.time)} · ${hour(a.time,true)}</time></article>`).join(''):'<div class="noitems"><b>No decisions yet</b>Decisions appear 15 minutes before kickoff.</div>'));
  if(opts)el('alerts').onclick=async()=>{
   try{notify=notify?false:(await Notification.requestPermission())==='granted'}catch{notify=false}
   text('alerts',notify?'Mute this tab':'Notify me in this tab');
@@ -165,15 +225,17 @@ function news(){
 }
 function exportCSV(){
  if(!data)return;
- const lines=[['Away','Home','Kickoff UTC','State','Team','Contract','Side','Quantity','Entry USD','Fees USD','Paid USD','Payout USD','Net USD','Settlement UTC',...compareHeaders]];
+ const lines=[['Away','Home','Kickoff UTC','State','Team','Contract','Side','Quantity','Entry USD','Fees USD','Paid USD','Payout USD','Net USD','Settlement UTC',...compareHeaders,'Decision UTC','Decision','Decision team','Decision edge pp after fees','Decision reason','Recheck reason']];
  for(const g of data.games){
-  lines.push([g.away,g.home,new Date(g.kickoff*1000).toISOString(),phase[g.state],g.team||'',g.contract||'',g.side||'',g.quantity||0,...['cost','fees','paid','payout','net'].map(k=>Number.isFinite(g[k])?decimal(g[k]):''),settled(g)?new Date(g.settled*1000).toISOString():'',...compareFields(g)]);
+  lines.push([g.away,g.home,new Date(g.kickoff*1000).toISOString(),stateName(g),g.team||'',g.contract||'',g.side||'',g.quantity||0,...['cost','fees','paid','payout','net'].map(k=>Number.isFinite(g[k])?decimal(g[k]):''),settled(g)?new Date(g.settled*1000).toISOString():'',...compareFields(g),g.decision?new Date((g.kickoff-900)*1000).toISOString():'',g.decision?decisionCopy(g.decision,g.away+' at '+g.home,false).label:'',g.decision?.team||'',g.decision?.edge??'',g.decision?decisionCopy(g.decision,g.away+' at '+g.home,false).reason:'',g.entryReason?decisionView(g).reason:'']);
  }
- const link=document.createElement('a'),url=URL.createObjectURL(new Blob([lines.map(r=>r.join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+ const link=document.createElement('a'),url=URL.createObjectURL(new Blob([lines.map(r=>r.map(v=>typeof v==='string'&&/[",\n\r]/.test(v)?'"'+v.replaceAll('"','""')+'"':v).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
  link.href=url;link.download='week-16-results.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function accept(s){
- if(data&&s.asOf<=data.asOf)return;
+ if(data&&s.asOf<data.asOf)return;
+ if(data&&s.asOf===data.asOf&&!s.games.some((g,i)=>g.decision&&!data.games[i].decision))return;
+ if(data&&data.games.some((g,i)=>g.decision&&(!s.games[i].decision||['code','team','ask','fee','edge','model'].some(k=>g.decision[k]!==s.games[i].decision[k])||g.entryReason&&g.entryReason!==s.games[i].entryReason)))throw Error('Recorded decision changed');
  const events=activity(s);
  if(data){
   for(const e of events.reverse())if(!seen.has(e.key)){
@@ -218,7 +280,7 @@ el('games').onclick=e=>{
  if(expanded.has(i))expanded.delete(i);else expanded.add(i);
  btn.setAttribute('aria-expanded',String(expanded.has(i)));el('more-'+i).hidden=!expanded.has(i);
 };
-el('updates').onclick=news;el('download').onclick=exportCSV;el('details').onclick=help;el('method').onclick=help;
+el('updates').onclick=news;el('latestDecision').onclick=news;el('download').onclick=exportCSV;el('details').onclick=help;el('method').onclick=help;
 el('close').onclick=()=>el('modal').close();
 el('modal').onclick=e=>{if(e.target===el('modal')){const r=el('modal').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)el('modal').close()}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});

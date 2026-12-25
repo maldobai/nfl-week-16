@@ -11,10 +11,11 @@
 <link rel="icon" href="ball.svg">
 <link rel="preload" as="font" href="fonts/inter.woff2" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="board.css">
-<link rel="stylesheet" href="market.css">
+<link rel="stylesheet" href="market.css?v=3">
 <script defer src="art.js"></script>
-<script defer src="market.js"></script>
-<script defer src="board.js?v=2"></script>
+<script defer src="decisions.js?v=3"></script>
+<script defer src="market.js?v=3"></script>
+<script defer src="board.js?v=3"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true"><defs>
@@ -32,7 +33,7 @@
 <span class="league">NFL &nbsp; / &nbsp; 2026 season</span>
 <span class="spacer"></span>
 <span class="private"><svg class="ic"><use href="#lock"/></svg>Read only</span>
-<button class="compact" id="updates" aria-label="Trade updates" title="Trade updates"><svg class="ic"><use href="#bell"/></svg><i hidden id="new"></i></button>
+<button class="compact" id="updates" aria-label="Game decisions and trade updates" title="Game decisions and trade updates"><svg class="ic"><use href="#bell"/></svg><i hidden id="new"></i></button>
 </div></header>
 <main class="wrap">
 <div class="heading">
@@ -56,6 +57,12 @@
 <div class="kick"><svg class="ic"><use href="#clock"/></svg><span id="kick">Loading matchup…</span></div>
 </article>
 </section>
+<button id="latestDecision" type="button" aria-haspopup="dialog" hidden>
+<span class="lastTitle" id="lastHeading"></span>
+<span class="lastContent"><strong id="lastTeams"></strong><span id="lastReason"></span></span>
+<time id="lastTime"></time>
+<span class="historyLink">All updates <svg class="ic"><use href="#arrow"/></svg></span>
+</button>
 <section aria-label="Game details" id="weeklyReport">
 <div class="ledgerhead"><nav class="views" aria-label="Change game view">
 <button id="viewMarket" aria-controls="modelLog" aria-pressed="true">Model vs Kalshi</button>
