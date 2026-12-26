@@ -1,0 +1,151 @@
+/* The comparison and the live-money scoreboard occupy separate views. */
+body.paperMode .overview,body.paperMode #latestDecision{display:none}
+body.paperMode .ledgerhead{margin-top:1px}
+#paperTools{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:12px;font-weight:500}
+#paperHelp{color:var(--blue);font-size:12.5px;font-weight:590;gap:5px}
+#paperHelp svg{width:15px}
+#paperProgress{border-left:1px solid #cbd4e4;padding-left:12px}
+#paperAlert{background:#fff4dc;color:#824c0a;padding:11px 14px;border-left:3px solid #b57012;border-radius:4px;font-size:13px}
+#paperLog{font-variant-numeric:tabular-nums}
+.paperIntro,.paperGames,#paperSpread,.clockHead,.clockHead strong,#paperCurve>div{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.paperIntro{margin:17px 0}
+.paperIntro p,.paperGames p{color:#556783;margin-top:5px;font-size:13px}
+.paperBadge{padding:6px 11px;color:#2c4883;font-weight:620;font-size:12px;border:1px solid #cbd9ef;border-radius:7px;background:#edf3ff;white-space:nowrap}
+.paperCards{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap)}
+.clockCard{--arm:#214ed9;position:relative;background:white;border:1px solid var(--edge);border-radius:16px;padding:20px 24px 16px;min-width:0;overflow:hidden;box-shadow:0 2px 3px #203b7103}
+.clockCard.control{--arm:#007b65}
+.clockHead strong{font-size:18px;letter-spacing:-.04em;font-weight:665;color:var(--ink);gap:8px}
+.clockHead i{width:11px;height:11px;background:var(--arm);display:block;border-radius:50%;flex:none}
+.control .clockHead i{border-radius:2px}
+.clockHead>span{color:var(--arm);font-weight:610;font-size:12px}
+.clockMoney{font-size:clamp(34px,3.3vw,47px);font-weight:700;letter-spacing:-.055em;line-height:1.18;margin:12px 0 6px}
+.clockMoney small{font-size:.64em;font-weight:590}
+.clockCard p,.clockCard dt,.clockROI{font-size:12px;color:#526483;font-weight:475}
+.clockROI{float:right}.clockROI b{color:var(--ink);font-weight:640;margin-left:3px}
+.clockCard dl{margin:16px 0 13px;border-top:1px solid #e1e8f2;display:grid;grid-template-columns:1.15fr 1fr 1fr;padding-top:13px;gap:10px}
+.clockCard dd{font-size:19px;font-weight:610;color:#172b4c;margin:3px 0 0;letter-spacing:-.035em}
+.clockCard dl div+div{padding-left:18px;border-left:1px solid #e1e8f2}
+.clockCard .clockMiss{font-size:11.5px;color:#63738d;letter-spacing:0}
+#paperSpread{padding:13px 17px;color:#38547f;background:#eaf1fd;border:1px solid #d6e2f6;border-radius:10px;margin-top:14px;font-size:13px}
+#paperSpread b{color:#193d83;font-size:14px;font-weight:650}
+#paperCurve{display:flex;align-items:center;background:white;border-radius:12px;border:1px solid var(--edge);margin-top:15px;gap:25px;padding:15px 24px}
+#paperCurve>div{align-items:start;flex-direction:column;gap:5px;min-width:178px}
+#paperCurve>div b{font-size:16px;font-weight:640;letter-spacing:-.03em}
+#paperCurve span{color:var(--muted);font-size:12px}
+#paperCurve svg{width:auto;height:auto;min-width:0;max-width:100%;flex:1;max-height:174px}
+#paperCurve text{font:11px Inter,Arial,sans-serif;fill:#526483}
+.paperGames{margin:26px 0 12px}
+.paperGames h3{font-size:19px;font-weight:640;letter-spacing:-.04em}
+.paperGames p{margin:0;font-size:12px}
+.paperTable{border-radius:14px;overflow:hidden;background:white;border:1px solid var(--edge)}
+.paperGrid{display:grid;grid-template-columns:minmax(166px,1.22fr) minmax(170px,1.06fr) 1fr 1fr .9fr 15px;align-items:center;gap:15px;width:100%;font-weight:515;text-align:left;padding:13px 22px;min-height:67px;color:#233653;font-size:13.5px}
+.paperHeading{background:#edf2f9;color:#556783;min-height:41px;font-size:12px;font-weight:570}
+.paperHeading span:nth-child(n+3),.pcell,.pGap{text-align:right}
+.paperHeading span:nth-child(3){color:#224fc9}.paperHeading span:nth-child(4){color:#006f5a}
+.paperRow{border-top:1px solid #e5eaf2}
+.paperRow .paperGrid:hover,.paperRow .paperGrid[aria-expanded="true"],.paperDetails{background:#f8faff}
+.paperRow button:focus-visible{outline-offset:-3px}
+.pMatch{display:flex;align-items:center;gap:12px}
+.pMatch .team{gap:7px}
+.pMatch .token{height:24px;width:24px}
+.pMatch .token:before{left:7px}.pMatch .token:after{left:15px}
+.pMatch b{min-width:0}.pMatch i{font-size:11.5px;font-style:normal;color:var(--muted)}
+.pWhen,.pcell{display:flex;flex-direction:column;gap:3px;line-height:1.32}
+.pWhen small,.pcell small{font-size:11.6px;color:#5c6c88;font-weight:450}
+.pcell b,.pGap{font-weight:610}
+.activePaper{color:#204fb3}
+#paperLog .silent{color:#6d7b95;font-size:12.5px;font-weight:500}
+.paperGrid .ic{width:14px;color:#7586a6}
+.paperGrid[aria-expanded=true] .ic{transform:rotate(90deg)}
+.paperDetails{padding:0 21px 18px;color:#475978;font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+.paperDetails p+p{margin-top:4px}
+.paperChecks{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.paperChecks>div{border:1px solid var(--edge);border-radius:10px;background:white;padding:12px 14px}
+.paperChecks b,.paperDetails p b{color:#253956}
+.paperChecks b+p{margin-top:5px}
+@media(max-width:975px){
+ .paperGrid{gap:11px;padding:12px 14px;grid-template-columns:140px 138px 1fr 1fr .94fr 13px;font-size:13px}
+ .paperHeading{font-size:11.5px}
+ .pMatch{gap:8px}.pMatch .team{gap:5px}
+ .clockCard{padding:15px 16px}
+ .clockCard dl div+div{padding-left:10px}
+ .clockCard dd{font-size:16px}
+ .clockROI{float:none;margin-bottom:6px}
+ .clockCard .clockMiss{font-size:11px}
+ .views{gap:18px}.views button{font-size:20px}
+}
+@media(max-width:790px){
+ #meter{display:none}
+ .pWhen small{font-size:10.7px}
+ .paperGrid{grid-template-columns:147px 137px 1fr 1fr .93fr 13px;gap:7px}
+ .clockCard .clockMiss{font-size:10.5px;line-height:1.6}
+ .clockCard dd{font-size:15px}
+ .views{gap:16px}.views button{font-size:18px}
+}
+@media(max-width:700px){
+ .views{gap:clamp(9px,3.6vw,16px)}
+ .views button{font-size:clamp(13.5px,3.95vw,17px)}
+ .ledgerhead{gap:6px}
+ .ledgerhead .spacer{display:none}
+ #download{margin-left:auto;flex:0 0 32px;width:32px;padding:7px}
+ #download span{display:none}
+ #paperTools{gap:7px;font-size:11px;flex-wrap:wrap}
+ #paperHelp{font-size:11.7px;gap:3px}
+ #paperProgress{padding-left:7px}
+ .paperMode .bar{flex-wrap:nowrap;gap:4px}
+ .paperMode .zone select{font-size:11.5px}
+ .paperIntro{margin:14px 0 13px;align-items:flex-start;position:relative}
+ .paperIntro h2{font-size:21px}
+ .paperIntro p{font-size:12px;line-height:1.5;margin-top:7px}
+ .paperBadge{position:absolute;right:0;top:0;font-size:10.5px;padding:3px 8px}
+ .paperCards{gap:9px}
+ .clockCard{padding:13px 12px 12px;border-radius:12px}
+ .clockHead{display:block}
+ .clockHead strong{justify-content:start;font-size:14px;gap:6px;white-space:nowrap}
+ .clockHead i{width:8px;height:8px}
+ .clockHead>span{display:block;font-size:11px;margin-top:3px}
+ .clockMoney{font-size:clamp(19px,5.6vw,30px);margin:10px 0 5px;letter-spacing:-.05em;white-space:nowrap}
+ .clockROI{font-size:11px;margin-bottom:7px}
+ .clockCard p{font-size:11px;line-height:1.5}
+ .clockCard dl{display:flex;flex-direction:column;gap:7px;margin:10px 0 9px;padding:10px 0 0}
+ .clockCard dl div{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:1px 3px}
+ .clockCard dl div+div{padding:0;border:0}
+ .clockCard dt{font-size:10.7px}.clockCard dd{font-size:11.5px;margin:0;letter-spacing:-.02em}
+ .clockCard .clockMiss{font-size:10.6px}
+ #paperSpread{margin:10px 0 0;align-items:start;gap:3px;flex-direction:column;padding:10px 13px;font-size:11.8px}
+ #paperSpread b{font-size:12.6px}
+ #paperCurve{padding:12px;gap:6px;display:block}
+ #paperCurve>div{flex-direction:row;align-items:center}
+ #paperCurve>div b{font-size:13px}#paperCurve>div span{font-size:10px}
+ #paperCurve svg{width:100%;margin-top:5px}
+ #paperCurve text{font-size:17px}
+ .paperGames{margin:20px 0 10px;gap:4px;align-items:baseline;flex-wrap:wrap}
+ .paperGames h3{font-size:16px}.paperGames p{font-size:11px}
+ .paperGrid{padding:12px;gap:7px 5px;grid-template-columns:1fr 1fr 1fr 12px;min-height:0;font-size:12px}
+ .paperHeading{padding:10px 12px;font-size:11px}
+ .paperHeading span:nth-child(1),.paperHeading span:nth-child(2){display:none}
+ .paperHeading span:nth-child(n+3),.pcell,.pGap{text-align:center}
+ .paperHeading span:nth-child(5){font-size:10px}
+ .pMatch{grid-row:1;grid-column:1/3;gap:7px}
+ .pMatch .token{width:19px;height:19px}.pMatch .token:after{left:12px}.pMatch .token:before{left:5px}
+ .pMatch .team{gap:4px}.pMatch b{font-size:12px}
+ .pMatch i{font-size:10px}
+ .pWhen{grid-row:1;grid-column:2/5;text-align:right;font-size:11px;justify-self:end;gap:1px;max-width:135px}
+ .pWhen small,.pcell small{font-size:10px}
+ .pcell,.pGap{font-size:11.4px;grid-row:2}
+ .paperGrid .ic{grid-row:2;grid-column:4;width:12px}
+ #paperLog .silent{font-size:11px}
+ .paperDetails{padding:0 12px 12px;font-size:12px}
+ .paperChecks{grid-template-columns:1fr;gap:6px}
+ .paperChecks>div{padding:10px}
+}
+@media(max-width:365px){
+ .views{gap:8px}.views button{font-size:13px}
+ #paperProgress{padding:0;border:0}
+ .paperGrid{padding:10px 8px}
+ .clockCard{padding:11px 9px}
+ .clockMoney{font-size:18.5px}.clockCard p{font-size:10.6px}
+ .paperIntro h2{font-size:19px}
+ .pWhen{max-width:120px}
+ .pWhen small{font-size:9.4px}
+}

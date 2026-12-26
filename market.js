@@ -158,15 +158,35 @@ function compareFields(g){
 }
 const compareHeaders=['Forecast phase','Model UTC','Ask UTC',...legs.flatMap(k=>['model win %','quoted contract','quoted side','ask cents','est fee cents','net edge pp','eligible quote'].map(h=>k+' '+h))];
 function setComparison(show){
- comparisonView=show;
- el('viewMarket').setAttribute('aria-pressed',String(show));el('viewLedger').setAttribute('aria-pressed',String(!show));
- el('tradeTools').hidden=el('tradeLog').hidden=el('meter').hidden=show;
- el('modelLog').hidden=el('marketTools').hidden=!show;
+ const paper=show===null;
+ paperMode=paper;
+ el('download').disabled=paper&&!lastPaper;
+ comparisonView=show===true;
+ document.body.classList.toggle('paperMode',paper);
+ for(const [id,visible] of [['viewMarket',show===true],['viewLedger',show===false],['viewPaper',paper]]){
+   el(id).setAttribute('aria-pressed',String(visible));
+ }
+ el('tradeTools').hidden=el('tradeLog').hidden=el('meter').hidden=show!==false;
+ el('modelLog').hidden=el('marketTools').hidden=show!==true;
+ el('paperLog').hidden=el('paperTools').hidden=!paper;
+ el('download').setAttribute('title',paper?'Download the paired paper test':'Download the full game log as a CSV file');
+ text('footerLabel',paper?'Simulated results · USD · Fees estimated':'Kalshi game markets · USD · Real trades');
+ if(data){freshness();renderPaper()}
 }
+function hashView(){setComparison(location.hash==='#paper'?null:location.hash==='#log'?false:true)}
 function bindMarkets(){
+ bindPaper();
  el('edgeHelp').onclick=marketHelp;
- el('viewMarket').onclick=()=>setComparison(true);
- el('viewLedger').onclick=()=>setComparison(false);
+ el('paperHelp').onclick=paperHelp;
+ for(const [id,hash] of [['viewMarket','#model'],['viewLedger','#log'],['viewPaper','#paper']]){
+    el(id).onclick=()=>{
+      if(location.hash!==hash)history.replaceState(null,'',hash);
+      hashView();
+      if(paperMode&&window.scrollY>90)window.scrollTo(0,0);
+    };
+ }
+ window.addEventListener('hashchange',hashView);
+ hashView();
  el('sortGames').onchange=modelRows;
  for(const [id,state] of [['showAllGames',false],['showEdges',true]])el(id).onclick=()=>{
    onlyEdges=state;el('showAllGames').setAttribute('aria-pressed',String(!state));el('showEdges').setAttribute('aria-pressed',String(state));modelRows()
@@ -191,7 +211,7 @@ async function loadComparisons(){
    }
    marketIssue=false;
  }catch{marketIssue=true}
- finally{if(data){modelRows();featuredGame()}}
+ finally{if(data){modelRows();featuredGame();renderPaper()}}
 }
 let marketReady=null;
 function initialCompare(){

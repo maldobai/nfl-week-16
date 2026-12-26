@@ -11,11 +11,13 @@
 <link rel="icon" href="ball.svg">
 <link rel="preload" as="font" href="fonts/inter.woff2" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="board.css">
-<link rel="stylesheet" href="market.css?v=3">
+<link rel="stylesheet" href="market.css?v=4">
+<link rel="stylesheet" href="paper.css?v=4">
 <script defer src="art.js"></script>
 <script defer src="decisions.js?v=3"></script>
-<script defer src="market.js?v=3"></script>
-<script defer src="board.js?v=3"></script>
+<script defer src="market.js?v=4"></script>
+<script defer src="paper.js?v=4"></script>
+<script defer src="board.js?v=4"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true"><defs>
@@ -66,7 +68,8 @@
 <section aria-label="Game details" id="weeklyReport">
 <div class="ledgerhead"><nav class="views" aria-label="Change game view">
 <button id="viewMarket" aria-controls="modelLog" aria-pressed="true">Model vs Kalshi</button>
-<button id="viewLedger" aria-controls="tradeLog" aria-pressed="false">Game log</button></nav>
+<button id="viewLedger" aria-controls="tradeLog" aria-pressed="false">Game log</button>
+<button id="viewPaper" aria-controls="paperLog" aria-pressed="false">Paper test</button></nav>
 <div class="meter" id="meter" hidden><span id="progress"></span><span id="progresstext"></span></div>
 <span class="spacer"></span><button id="download" aria-label="Export CSV" title="Download the full game log as a CSV file"><svg class="ic"><use href="#save"/></svg><span>Export CSV</span></button>
 </div>
@@ -81,8 +84,22 @@
 <button data-view="open" aria-pressed="false">Open <span id="openCount">0</span></button>
 <button data-view="settled" aria-pressed="false">Settled <span id="settledCount">0</span></button>
 </div>
+<div id="paperTools" hidden><button id="paperHelp">How it works <svg class="ic"><use href="#info"/></svg></button><span id="paperProgress">Waiting for results</span></div>
 <label class="zone"><svg class="ic"><use href="#clock"/></svg><select id="zone" aria-label="Time zone"><option value="America/Chicago">Central time</option><option value="America/New_York">Eastern time</option><option value="America/Denver">Mountain time</option><option value="America/Los_Angeles">Pacific time</option><option value="UTC">UTC</option></select><svg class="ic down"><use href="#arrow"/></svg></label>
 </div>
+<section id="paperLog" aria-label="Paper recheck comparison" hidden>
+<div id="paperAlert" role="status" hidden></div>
+<div class="paperIntro"><div><h2>Profit after fees</h2><p>Same 15-minute decision. Two separate simulated $20 portfolios.</p></div><span class="paperBadge">Paper only</span></div>
+<div id="paperCards" class="paperCards" aria-live="polite"></div>
+<div id="paperSpread" hidden></div>
+<div id="paperCurve" hidden></div>
+<div class="paperGames"><h3>Game by game</h3><p id="paperScope">13 games starting with Rams at Seahawks</p></div>
+<div class="paperTable">
+<div class="paperHeading paperGrid" aria-hidden="true"><span>Matchup</span><span>Decision</span><span>5 seconds</span><span>60 seconds</span><span>5s minus 60s</span><span></span></div>
+<div id="paperRows"></div>
+</div>
+<p class="footnote">Both rechecks use the original side and price ceiling. Displayed depth estimates fills. Only finalized games contribute to net profit. Missing pairs are excluded from both portfolios.</p>
+</section>
 <div id="modelLog">
 <div class="modeltoolbar">
 <div class="filters" id="modelFilters" role="group" aria-label="Filter comparisons">
@@ -103,7 +120,7 @@
 <div id="games" aria-live="polite"></div>
 </div>
 </section>
-<footer><span>Kalshi game markets · USD · Real trades</span><button id="method">How it works <svg class="ic"><use href="#info"/></svg></button></footer>
+<footer><span id="footerLabel">Kalshi game markets · USD · Real trades</span><button id="method">How it works <svg class="ic"><use href="#info"/></svg></button></footer>
 </main>
 <dialog id="modal"><div class="dialogtop"><h2 id="dialogtitle" tabindex="-1"></h2><button id="close" class="compact" aria-label="Close"><svg class="ic"><use href="#x"/></svg></button></div><div id="body"></div></dialog>
 </body></html>

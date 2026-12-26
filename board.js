@@ -159,6 +159,7 @@ function log(){
  el('games').innerHTML=html||`<div class="noitems"><b>${filter==='open'?'No open positions':filter==='settled'?'No settled trades yet':'No confirmed fills yet'}</b>${filter==='open'?'Only positions awaiting payout appear here.':filter==='settled'?'Final payouts and after-fee profit will appear here.':'Filled contracts will appear here with price, quantity and fees.'}</div>`;
 }
 function freshness(){
+ if(paperMode&&data){paperFreshness();return}
  const warning=el('warning');
  if(!data){
   text('asof','No data');text('warning','The game report is unavailable. Refresh to try again.');warning.hidden=false;return;
@@ -185,7 +186,7 @@ function draw(){
  text('progresstext',decisions+' of 16 checked');
  el('progress').innerHTML=data.games.map(g=>`<i class="${confirmed(g)?'fill':g.state==='scheduled'&&!g.decision?'':'done'}"></i>`).join('');
  if(automatic||featured===null)featured=upcoming();
- initialCompare();featuredGame();plot();log();modelRows();latestCall();freshness();
+ initialCompare();featuredGame();plot();log();modelRows();latestCall();renderPaper();freshness();
 }
 function activity(s){
  const list=s.games.flatMap(decisionActivity);
@@ -224,6 +225,7 @@ function news(){
  };
 }
 function exportCSV(){
+ if(paperMode){paperCSV();return}
  if(!data)return;
  const lines=[['Away','Home','Kickoff UTC','State','Team','Contract','Side','Quantity','Entry USD','Fees USD','Paid USD','Payout USD','Net USD','Settlement UTC',...compareHeaders,'Decision UTC','Decision','Decision team','Decision edge pp after fees','Decision reason','Recheck reason']];
  for(const g of data.games){
@@ -280,8 +282,8 @@ el('games').onclick=e=>{
  if(expanded.has(i))expanded.delete(i);else expanded.add(i);
  btn.setAttribute('aria-expanded',String(expanded.has(i)));el('more-'+i).hidden=!expanded.has(i);
 };
-el('updates').onclick=news;el('latestDecision').onclick=news;el('download').onclick=exportCSV;el('details').onclick=help;el('method').onclick=help;
+el('updates').onclick=news;el('latestDecision').onclick=news;el('download').onclick=exportCSV;el('details').onclick=help;el('method').onclick=()=>paperMode?paperHelp():help();
 el('close').onclick=()=>el('modal').close();
 el('modal').onclick=e=>{if(e.target===el('modal')){const r=el('modal').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)el('modal').close()}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
-load();setInterval(()=>{if(!data?.final&&(!document.hidden||notify))load();if(data&&automatic&&featured!==upcoming()){featured=upcoming();featuredGame()}},60000);
+load();setInterval(()=>{if((!data?.final||!comparison?.paper?.final)&&(!document.hidden||notify))load();if(data&&automatic&&featured!==upcoming()){featured=upcoming();featuredGame()}},60000);
