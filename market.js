@@ -9,7 +9,6 @@ const pct=(p,digits=2)=>Number.isFinite(p)?(100*p).toFixed(digits)+'%':'—';
 const cents=q=>Number.isFinite(q)?Number((q/100).toFixed(2))+'¢':'—';
 const pp=(n,d=2)=>Number.isFinite(n)?(n>0?'+':n<0?'−':'')+Math.abs(n).toFixed(d)+' pp':'—';
 const minuteStamp=t=>t?day(t)+' · '+hour(t,true):'—';
-const marketURL='https://raw.githubusercontent.com/maldobai/nfl-week-16/matchups/market.json';
 function priceCheck(x){if(!x)throw Error('Unverified comparison')}
 function verifyMarkets(doc,slate){
  priceCheck(doc?.schema===1&&doc.season===2026&&doc.week===16&&doc.minimumPp===6&&doc.scale===10000&&Number.isInteger(doc.asOf)&&doc.asOf>0&&doc.asOf<now()+180&&Array.isArray(doc.games)&&doc.games.length===16);
@@ -213,12 +212,9 @@ function bindMarkets(){
   btn.setAttribute('aria-expanded',String(marketSelections.has(num)));el('market-'+num).hidden=!marketSelections.has(num);
  };
 }
-async function loadComparisons(){
- const src=location.hostname==='maldobai.github.io'?marketURL:'market.json';
+async function loadComparisons(force=false){
  try{
-   const response=await fetch(src+'?t='+Math.floor(Date.now()/30000),{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10500)});
-   priceCheck(response.ok);
-   const s=await response.json();
+   const s=await publicReport('market',doc=>verifyMarkets(doc,data?.games||doc.games),force);
    if(data){
     if(!comparison||s.asOf>=comparison.asOf)comparison=verifyMarkets(s,data.games);
    }else{

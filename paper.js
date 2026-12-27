@@ -91,7 +91,7 @@ function verifyPaper(doc,slate){
 }
 function paperFreshness(){
  const saved=document.documentElement.hasAttribute('data-saved');
- const old=!saved&&lastPaper&&!lastPaper.final&&now()-lastPaperAt>1200;
+ const old=!saved&&lastPaper&&!lastPaper.final&&(now()-lastPaperAt>1200||lateDecision(comparison,'market',now()));
  const issue=paperFault||marketIssue||!!comparison?.paperIssue||old;
  const banner=el('paperAlert');
  el('warning').hidden=true;

@@ -4,7 +4,6 @@ const ic=(id,cls='')=>`<svg class="ic ${cls}" aria-hidden="true"><use href="#${i
 const phase={scheduled:'Scheduled',pending:'Verifying',skipped:'Skipped',unfilled:'No fill',pass:'Passed',open:'Open',review:'Review',settled:'Settled'};
 const why={scheduled:'No confirmed position. Games are checked 15 minutes before kickoff.',pass:'No position qualified for entry.',skipped:'The game was skipped. No purchase was recorded.',pending:'An order is awaiting confirmation. Unverified amounts are excluded.',unfilled:'No fill was confirmed. No purchase cost was recorded.',review:'The purchase is confirmed. The payout is still under review.',open:'Awaiting settlement. The entry cost includes fees and is still at risk.',settled:'The final payout and trading fees are included in realized profit.'};
 let data=null,filter='all',zone='America/Chicago',featured=null,automatic=true,expanded=new Set(),seen=new Set(),notify=false,busy=false,networkIssue=false;
-const rawFeed='https://raw.githubusercontent.com/maldobai/nfl-week-16/results/score.json';
 const confirmed=g=>!!g.quantity;
 const openGame=g=>g.state==='open'||g.state==='review';
 const settled=g=>g.state==='settled';
@@ -183,11 +182,13 @@ function freshness(){
  }
  const t=Date.parse(data.asOf)/1000;
  const age=now()-t;
- const slow=age>3600*2.5&&!data.final;
+ const saved=document.documentElement.hasAttribute('data-saved');
+ const behind=!saved&&lateDecision(data,'score',now());
+ const slow=!saved&&!data.final&&(behind||age>(pot(data).open?1200:4500));
  el('dot').className=(slow||networkIssue)?'old':'ok';
  text('asof',(data.final?'Final · ':'Updated ')+day(t)+' · '+hour(t,true));
  warning.hidden=!slow&&!networkIssue;
- if(!warning.hidden)text('warning',networkIssue?'The latest update could not be verified. Showing the last confirmed report.':'This report is more than two hours old. Recent fills or payouts may be missing.');
+ if(!warning.hidden)text('warning',networkIssue?'The latest update could not be verified. Showing the last confirmed report.':behind?'Waiting for the latest decision or recheck. Cash and positions reflect the displayed update.':'This update is delayed. Recent fills or payouts may be missing.');
 }
 function draw(){
  const t=pot(data);
@@ -269,16 +270,13 @@ function accept(s){
  data=s;
  if(changed)draw();else freshness();
 }
-async function load(){
+async function load(force=false){
  if(busy)return;
  busy=true;el('refresh').classList.add('busy');
- const secondary=loadComparisons();
+ const secondary=loadComparisons(force);
  const remote=location.hostname==='maldobai.github.io';
- const src=remote?rawFeed:'score.json';
  try{
-  const r=await fetch(src+'?t='+Math.floor(Date.now()/30000),{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(11000)});
-  if(!r.ok)throw Error('Unavailable');
-  const s=verify(await r.json());
+  const s=await publicReport('score',verify,force);
   networkIssue=false;accept(s);
  }catch{
   networkIssue=true;
@@ -289,7 +287,7 @@ async function load(){
 }
 bindDesk();
 bindMarkets();
-el('refresh').onclick=load;
+el('refresh').onclick=()=>load(true);
 el('zone').onchange=()=>{zone=el('zone').value;if(data)draw()};
 for(const [k,dir] of [['prev',-1],['next',1]])el(k).onclick=()=>{if(!data)return;automatic=false;featured=(featured+dir+16)%16;featuredGame()};
 for(const btn of document.querySelectorAll('[data-view]'))btn.onclick=()=>{

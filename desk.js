@@ -122,3 +122,56 @@ function bindDesk(){
  el('teamSearch').oninput=e=>{searchTerm=e.target.value.trim().toLowerCase();modelRows();log()};
  el('archiveSwitch').onclick=()=>{history.replaceState(null,'',comparisonView?'#archive':'#archive-model');hashView()};
 }
+
+// Public GitHub requests. Only these two public branches may supply a snapshot.
+const feedPaths=Object.freeze({score:['results','score.json'],market:['matchups','market.json']});
+const recheckedAt=new Map();
+function feedStamp(type,doc){return type==='score'?Date.parse(doc.asOf)/1000:doc.asOf}
+function lateDecision(doc,type,t){
+ if(!doc||!Array.isArray(doc.games))return true;
+ const stamp=feedStamp(type,doc);
+ return doc.games.some(g=>{
+  const due=g.kickoff-900;
+  if(t<due+35||t>g.kickoff+3600)return false;
+  if(stamp<due)return true;
+  if(type==='score')return g.state==='scheduled'&&(!g.decision||t>=due+100);
+  const p=doc.paper?.games?.find(r=>r.game===g.game);
+  return !!p&&(p.state==='waiting'||(t>=due+100&&p.state==='checking'));
+ });
+}
+function needsSecondRead(type,s,t){
+ if(!s)return true;
+ if(type==='score'?s.final:s.paper?.final)return false;
+ if(lateDecision(s,type,t))return true;
+ const age=t-feedStamp(type,s);
+ if(type==='score'&&s.bankroll?.review&&age>70)return true;
+ const nearSettlement=s.games.some(g=>t>=g.kickoff+7200&&t<g.kickoff+21600);
+ return age>(nearSettlement?240:type==='market'?780:4500);
+}
+async function publicReport(type,validate,force=false){
+ const [branch,file]=feedPaths[type],remote=location.hostname==='maldobai.github.io';
+ const raw=remote?'https://raw.githubusercontent.com/maldobai/nfl-week-16/'+branch+'/'+file:file;
+ const read=async(url,backup)=>{
+   const r=await fetch(url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',
+     headers:backup?{Accept:'application/vnd.github.raw+json'}:{},signal:AbortSignal.timeout(backup?5500:9000)});
+   if(!r.ok)throw Error('Unavailable');
+   const doc=validate(await r.json());
+   const stamp=feedStamp(type,doc);
+   if(!Number.isFinite(stamp)||stamp>now()+180)throw Error('Invalid report time');
+   return doc;
+ };
+ let first=null;
+ try{first=await read(raw+'?t='+Math.floor(now()/30),false)}catch{}
+ // GitHub's raw cache can retain a pre-decision snapshot. Limit the second
+ // public read to one per feed per three minutes in this tab. No credentials.
+ const t=now();
+ if(remote&&(force||needsSecondRead(type,first,t))&&t-(recheckedAt.get(type)||0)>=180){
+   recheckedAt.set(type,t);
+   try{
+     const second=await read('https://api.github.com/repos/maldobai/nfl-week-16/contents/'+file+'?ref='+branch,true);
+     if(!first||feedStamp(type,second)>feedStamp(type,first))return second;
+   }catch{}
+ }
+ if(!first)throw Error('Verified feed unavailable');
+ return first;
+}
