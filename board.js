@@ -149,7 +149,7 @@ function plot(){
 function log(){
  if(!data)return;
  let html='';
- const visible=ledger(data).filter(g=>displays(data.games[g.game-1])&&matchesTeam(g)&&(filter==='all'||(filter==='open'&&openGame(g))||(filter==='settled'&&settled(g))||(filter==='filled'&&confirmed(g))));
+ const visible=ledger(data).filter(g=>displays(data.games[g.game-1])&&matchesTeam(g)&&(filter==='all'||(filter==='open'&&openGame(g))||(filter==='settled'&&settled(g))||(filter==='upcoming'&&g.state==='scheduled')||filter===g.source));
  if(archivedView)visible.sort((a,b)=>b.kickoff-a.kickoff||a.game-b.game);
  for(const g of visible){
   let fees=confirmed(g)?dollars(g.fees):'—',net=settled(g)?dollars(g.net,true):'—',pos=confirmed(g)?`${g.quantity} × ${g.contract}<small>${g.side}</small>`:'—';
@@ -170,6 +170,8 @@ function log(){
   ${confirmed(g)?`<div class="ledgerHolding"><b class="${g.source==='Manual'?'manualTag':'botTag'}">${g.team} · ${g.quantity} × ${g.contract} ${g.side}</b> <span>${dollars(g.paid)} incl. ${dollars(g.fees)} fees</span>${g.filledAt?`<time>${hour(g.filledAt,true)}${g.filledAt>=g.kickoff?' · After scheduled kickoff':''}</time>`:''}</div>`:''}${decisionLine(g)}
   <div class="breakdown" id="more-${id}" ${show?'':'hidden'}><p><b>${teams[g.away][0]} at ${teams[g.home][0]}.</b> ${g.state==="scheduled"&&g.decision?"Price recheck pending.":why[g.state]}</p>${decisionDetail(g)}<div>${stats}</div></div></article>`;
  }
+ if(!archivedView&&data.games.every(g=>inArchive(g))){el('games').innerHTML=archiveLink;return}
+ if(!html&&['Manual','Bot','upcoming'].includes(filter)){el('games').innerHTML='<div class="noitems">'+(filter==='upcoming'?'No upcoming games.':'No settled '+filter.toLowerCase()+' positions in this view.')+'</div>';return}
  if(!html&&searchTerm){el('games').innerHTML='<div class="noitems">No matching teams in this view.</div>';return}
  if(!html&&filter==='all'){el('games').innerHTML=archivedView?'<div class="noitems">Settled games and passes will appear here.</div>':'<div class="noitems">No current games. See Archive for prior results.</div>';return}
  el('games').innerHTML=html||`<div class="noitems"><b>${filter==='open'?'No open positions':filter==='settled'?'No settled trades yet':'No confirmed fills yet'}</b>${filter==='open'?'Only positions awaiting payout appear here.':filter==='settled'?'Final payouts and after-fee profit will appear here.':'Filled contracts will appear here with price, quantity and fees.'}</div>`;
@@ -186,7 +188,7 @@ function freshness(){
  const behind=!saved&&lateDecision(data,'score',now());
  const slow=!saved&&!data.final&&(behind||age>(pot(data).open?1200:4500));
  el('dot').className=(slow||networkIssue)?'old':'ok';
- text('asof',(data.final?'Final · ':'Updated ')+day(t)+' · '+hour(t,true));
+ text('asof',(saved?'Saved · ':data.final?'Final · ':'Updated ')+day(t)+' · '+hour(t,true));
  warning.hidden=!slow&&!networkIssue;
  if(!warning.hidden)text('warning',networkIssue?'The latest update could not be verified. Showing the last confirmed report.':behind?'Waiting for the latest decision or recheck. Cash and positions reflect the displayed update.':'This update is delayed. Recent fills or payouts may be missing.');
 }

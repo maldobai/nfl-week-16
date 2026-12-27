@@ -10,16 +10,16 @@
 <title>Gamebook · NFL Week 16</title>
 <link rel="icon" href="ball.svg">
 <link rel="preload" as="font" href="fonts/inter.woff2" type="font/woff2" crossorigin>
-<script src="desk.js?v=6"></script>
-<link rel="stylesheet" href="board.css?v=6">
-<link rel="stylesheet" href="market.css?v=6">
-<link rel="stylesheet" href="paper.css?v=6">
-<link rel="stylesheet" href="desk.css?v=6">
+<script src="desk.js?v=7"></script>
+<link rel="stylesheet" href="board.css?v=7">
+<link rel="stylesheet" href="market.css?v=7">
+<link rel="stylesheet" href="paper.css?v=7">
+<link rel="stylesheet" href="desk.css?v=7">
 <script defer src="art.js"></script>
 <script defer src="decisions.js?v=3"></script>
-<script defer src="market.js?v=6"></script>
-<script defer src="paper.js?v=6"></script>
-<script defer src="board.js?v=6"></script>
+<script defer src="market.js?v=7"></script>
+<script defer src="paper.js?v=7"></script>
+<script defer src="board.js?v=7"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true"><defs>
@@ -93,6 +93,7 @@
 <label class="searchBox"><svg class="ic"><use href="#search"/></svg><input type="search" id="teamSearch" aria-label="Find a team" placeholder="Find team" autocomplete="off" maxlength="40"></label><button id="download" aria-label="Export CSV" title="Download the full game log as a CSV file"><svg class="ic"><use href="#save"/></svg><span>Export CSV</span></button>
 </div>
 <div class="archiveIntro" id="archiveInfo" hidden><div><b>Archive</b><span>Settled positions, passes and missed entries</span></div><button id="archiveSwitch">View model prices</button></div>
+<section class="closedBook" id="closedBook" aria-label="Week 16 realized net after fees" hidden></section>
 <div class="bar">
 <div id="marketTools">
 <button id="edgeHelp" aria-label="How after-fee edge is calculated">After-fee edge <svg class="ic"><use href="#info"/></svg></button>
@@ -100,9 +101,11 @@
 </div>
 <div class="filters" id="tradeTools" role="group" aria-label="Game log filters" hidden>
 <button data-view="all" aria-pressed="true"><span id="currentLabel">Current games</span> <span id="allCount">16</span></button>
-<button data-view="filled" aria-pressed="false">Trades <span id="tradeCount">0</span></button>
+<button data-view="upcoming" aria-pressed="false">Upcoming <span id="scheduledCount">0</span></button>
 <button data-view="open" aria-pressed="false">Open <span id="openCount">0</span></button>
 <button data-view="settled" aria-pressed="false">Settled <span id="settledCount">0</span></button>
+<button data-view="Bot" aria-pressed="false">Bot <span id="botsClosed">0</span></button>
+<button data-view="Manual" aria-pressed="false">Manual <span id="manualsClosed">0</span></button>
 </div>
 <div id="paperTools" hidden><button id="paperHelp">How it works <svg class="ic"><use href="#info"/></svg></button><span id="paperProgress">Waiting for results</span></div>
 <label class="zone"><svg class="ic"><use href="#clock"/></svg><select id="zone" aria-label="Time zone"><option value="America/Chicago">Central time</option><option value="America/New_York">Eastern time</option><option value="America/Denver">Mountain time</option><option value="America/Los_Angeles">Pacific time</option><option value="UTC">UTC</option></select><svg class="ic down"><use href="#arrow"/></svg></label>

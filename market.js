@@ -136,6 +136,7 @@ function modelRows(){
  let listing=onlyEdges?[...qualifying]:[...all];
  if(archivedView)listing.sort((a,b)=>b.g.kickoff-a.g.kickoff||a.g.game-b.g.game);
  if(el('sortGames').value==='edge')listing.sort((a,b)=>bestPp(b.m)-bestPp(a.m)||a.g.game-b.g.game);
+ if(!archivedView&&data.games.every(g=>inArchive(g))){el('marketRows').innerHTML=archiveLink;return}
  const focused=el('marketRows').contains(document.activeElement)?document.activeElement.dataset.match:null;
  el('marketRows').innerHTML=listing.map(({g,m})=>{
    const opened=marketSelections.has(g.game),kind=m?.phase||'waiting',phaseLabel=m?marketPhases[kind]:'Awaiting data';
@@ -161,11 +162,12 @@ const compareHeaders=['Forecast phase','Model UTC','Ask UTC',...legs.flatMap(k=>
 function setComparison(show){
  const paper=show===null;
  archivedView=location.hash==='#archive'||location.hash==='#archive-model';
- if(archivedView&&!['all','settled','filled'].includes(filter)||!archivedView&&filter==='settled')filter='all';
+ const availableViews=archivedView?['all','settled','Bot','Manual']:['all','open','upcoming'];
+ if(!availableViews.includes(filter))filter='all';
  if(archivedView)text('archiveSwitch',show?'View game log':'View model prices');
  el('archiveInfo').hidden=!archivedView;
  for(const b of document.querySelectorAll('[data-view]')){
-   b.hidden=(b.dataset.view==='settled'&&!archivedView)||(b.dataset.view==='open'&&archivedView);
+   b.hidden=!availableViews.includes(b.dataset.view);
    b.setAttribute('aria-pressed',String(filter===b.dataset.view));
  }
  el('viewArchive').setAttribute('aria-pressed',String(archivedView));

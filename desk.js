@@ -88,11 +88,33 @@ function drawCapital(){
  const current=data.games.filter(displays);
  text('currentCount',current.length);
  text('allCount',current.length);
- text('currentLabel',archivedView?'Archived games':'Current games');
+ text('currentLabel',archivedView?'All':'Current games');
  const lots=current.flatMap(g=>allPositions(data,g));
- text('tradeCount',lots.length);text('openCount',lots.filter(openGame).length);
+ text('scheduledCount',current.filter(g=>g.state==='scheduled'&&!allPositions(data,g).length).length);
+ drawArchive();text('openCount',lots.filter(openGame).length);
  text('settledCount',lots.filter(settled).length);
 }
+function settledBreakdown(s){
+ const closed=ledger(s).filter(settled);
+ return ['Combined','Bot','Manual'].map(source=>{
+   const lots=closed.filter(p=>source==='Combined'||source===p.source);
+   const sum=k=>lots.reduce((total,row)=>total+row[k],0);
+   return {source,count:lots.length,net:sum('net'),fees:sum('fees'),paid:sum('paid'),wins:lots.filter(r=>r.net>0).length,losses:lots.filter(r=>r.net<0).length};
+ });
+}
+function drawArchive(){
+ const box=el('closedBook');
+ box.hidden=!archivedView;
+ if(!archivedView)return;
+ const groups=settledBreakdown(data);
+ text('botsClosed',groups[1].count);text('manualsClosed',groups[2].count);
+ box.innerHTML=`<div class="closedTitle">Settled net after fees <span>Week 16 · All settled positions</span></div>`+groups.map(t=>{
+  const flat=t.count-t.wins-t.losses;
+  const record=t.count?`${t.wins}W · ${t.losses}L${flat?' · '+flat+' flat':''}`:'None settled';
+  return `<article><div><b class="${t.source==='Manual'?'manualTag':t.source==='Bot'?'botTag':''}">${t.source}</b><span>${record}</span></div><strong class="${statusClass(t.net)}">${t.count?dollars(t.net,true):'—'}</strong><small>${t.count?dollars(t.fees)+' fees':'No fees'}</small></article>`;
+ }).join('');
+}
+const archiveLink='<div class="noitems"><b>All 16 games are in the archive</b><a href="#archive">See the final results and the breakdown by source</a></div>';
 function positionInfo(g){
  const trades=allPositions(data,data.games[g.game-1]);
  if(!trades.length)return '';

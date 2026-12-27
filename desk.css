@@ -438,3 +438,38 @@ body.paperMode .cashRead{display:none}
 
 @media(min-width:621px) and (max-width:1099px){.book .chip{font-size:10px;max-width:90px;text-align:right}}
 @media(max-width:370px){#asof{letter-spacing:-.035em}}
+
+.closedBook{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:12px 16px 14px;gap:9px;margin:0 0 12px}
+.closedTitle{grid-column:1/-1;color:var(--ink);display:flex;align-items:center;justify-content:space-between;font-weight:580;font-size:13px;gap:6px}
+.closedTitle span,.closedBook article span,.closedBook small{font-size:11.5px;color:var(--muted);font-weight:460}
+.closedBook article{display:grid;grid-template-columns:1fr auto;gap:4px 8px;padding:0 16px 0 0;align-items:baseline}
+.closedBook article+article{border-left:1px solid var(--edge);padding-left:20px}
+.closedBook article:last-child{padding-right:0}
+.closedBook article div{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;font-size:12.5px;font-weight:500}
+.closedBook article b{font-weight:600}
+.closedBook strong{font-size:22px;line-height:1.25;font-weight:620;letter-spacing:-.04em}
+.closedBook small{text-align:right}
+.noitems a{color:var(--green);text-decoration:none}
+.noitems a:hover{text-decoration:underline}
+@media(max-width:940px){
+ .closedBook article{display:flex;align-items:flex-start;justify-content:center;flex-direction:column;gap:2px;padding:0 5px 0 0}
+ .closedBook article+article{padding-left:12px}
+ .closedBook article div{width:100%}
+ .closedBook strong{font-size:19px}
+}
+@media(max-width:580px){
+ .closedBook{padding:10px;gap:7px}
+ .closedTitle{font-size:12px}
+ .closedTitle span{display:none}
+ .closedBook article div{align-items:flex-start;flex-direction:column;font-size:12px;line-height:1.55}
+ .closedBook article span,.closedBook small{font-size:10.5px}
+ .closedBook article+article{padding-left:9px}
+ .closedBook strong{font-size:16px}
+ .closedBook article{padding:0;gap:2px}
+}
+@media(max-width:370px){
+ .closedBook{gap:4px;padding:8px}
+ .closedBook article+article{padding-left:6px}
+ .closedBook strong{font-size:14px}
+ .closedBook small{font-size:9.5px}
+}
