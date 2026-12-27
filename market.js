@@ -121,7 +121,8 @@ function modelLine(g,m,leg){
 }
 function modelRows(){
  if(!data)return;
- const all=data.games.map(g=>({g,m:currentMarket(g)}));
+ const all=data.games.filter(g=>displays(g)&&matchesTeam(g)).map(g=>({g,m:currentMarket(g)}));
+ text('currentCount',all.length);
  const qualifying=all.filter(({m})=>m?.prices?.qualifies);
  text('edgeCount',comparison?qualifying.length:'—');
  const checked=all.map(({m})=>m?.quotedAt).filter(Boolean);
@@ -134,6 +135,7 @@ function modelRows(){
  msg.hidden=!!comparison&&!stale&&!marketIssue&&!waiting;
  msg.textContent=!comparison?(marketIssue?'Comparison feed unavailable. The trade ledger remains available.':'Checking the forecast feed…'):marketIssue?'The price update could not be verified. Quotes older than 20 minutes are hidden.':stale?'Waiting for fresh quotes or recorded decisions. Expired estimates are hidden.':waiting?`${count(waiting,'game')} without a verified price comparison.`:'';
  let listing=onlyEdges?[...qualifying]:[...all];
+ if(archivedView)listing.sort((a,b)=>b.g.kickoff-a.g.kickoff||a.g.game-b.g.game);
  if(el('sortGames').value==='edge')listing.sort((a,b)=>bestPp(b.m)-bestPp(a.m)||a.g.game-b.g.game);
  const focused=el('marketRows').contains(document.activeElement)?document.activeElement.dataset.match:null;
  el('marketRows').innerHTML=listing.map(({g,m})=>{
@@ -142,9 +144,9 @@ function modelRows(){
      <span class="when"><span>${day(g.kickoff)} <small>${hour(g.kickoff)}</small></span><span class="stage ${kind}">${phaseLabel}</span></span>
      ${modelLine(g,m,'away')}${modelLine(g,m,'home')}${ic('arrow','expand')}
     </button>
-    ${decisionLine(g)}
-    <div class="moreMarket" id="market-${g.game}" ${opened?'':'hidden'}>${rowInfo(g,m)}</div></article>`;
- }).join('')||'<div class="noitems"><b>No games match this filter</b>Switch to All games to see every comparison.</div>';
+    ${positionInfo(g)}${decisionLine(g)}
+    <div class="moreMarket" id="market-${g.game}" ${opened?'':'hidden'}>${expandedPosition(g)}${rowInfo(g,m)}</div></article>`;
+ }).join('')||'<div class="noitems"><b>No games match this filter</b>Try another team or switch views.</div>';
  if(focused)el('marketRows').querySelector('[data-match="'+focused+'"]')?.focus({preventScroll:true});
 }
 function compareFields(g){
@@ -159,27 +161,40 @@ function compareFields(g){
 const compareHeaders=['Forecast phase','Model UTC','Ask UTC',...legs.flatMap(k=>['model win %','quoted contract','quoted side','ask cents','est fee cents','net edge pp','eligible quote'].map(h=>k+' '+h))];
 function setComparison(show){
  const paper=show===null;
+ archivedView=location.hash==='#archive'||location.hash==='#archive-model';
+ if(archivedView&&!['all','settled','filled'].includes(filter)||!archivedView&&filter==='settled')filter='all';
+ if(archivedView)text('archiveSwitch',show?'View game log':'View model prices');
+ el('archiveInfo').hidden=!archivedView;
+ for(const b of document.querySelectorAll('[data-view]')){
+   b.hidden=(b.dataset.view==='settled'&&!archivedView)||(b.dataset.view==='open'&&archivedView);
+   b.setAttribute('aria-pressed',String(filter===b.dataset.view));
+ }
+ el('viewArchive').setAttribute('aria-pressed',String(archivedView));
+ el('weeklyReport').classList.toggle('archiveMode',archivedView);
  paperMode=paper;
  el('download').disabled=paper&&!lastPaper;
  comparisonView=show===true;
  document.body.classList.toggle('paperMode',paper);
  for(const [id,visible] of [['viewMarket',show===true],['viewLedger',show===false],['viewPaper',paper]]){
-   el(id).setAttribute('aria-pressed',String(visible));
+   el(id).setAttribute('aria-pressed',String(visible&&!archivedView));
  }
  el('tradeTools').hidden=el('tradeLog').hidden=el('meter').hidden=show!==false;
  el('modelLog').hidden=el('marketTools').hidden=show!==true;
  el('paperLog').hidden=el('paperTools').hidden=!paper;
  el('download').setAttribute('title',paper?'Download the paired paper test':'Download the full game log as a CSV file');
  text('footerLabel',paper?'Simulated results · USD · Fees estimated':'Kalshi game markets · USD · Real trades');
- if(data){freshness();renderPaper()}
+ if(data){drawCapital();log();modelRows();freshness();renderPaper()}
 }
-function hashView(){setComparison(location.hash==='#paper'?null:location.hash==='#log'?false:true)}
+function hashView(){setComparison(location.hash==='#paper'?null:['#log','#archive'].includes(location.hash)?false:true)}
 function bindMarkets(){
  bindPaper();
  el('edgeHelp').onclick=marketHelp;
  el('paperHelp').onclick=paperHelp;
- for(const [id,hash] of [['viewMarket','#model'],['viewLedger','#log'],['viewPaper','#paper']]){
+ for(const [id,hash] of [['viewMarket','#model'],['viewLedger','#log'],['viewPaper','#paper'],['viewArchive','#archive']]){
     el(id).onclick=()=>{
+      filter='all';onlyEdges=false;
+      el('showAllGames').setAttribute('aria-pressed','true');el('showEdges').setAttribute('aria-pressed','false');
+      el('teamSearch').value='';searchTerm='';
       if(location.hash!==hash)history.replaceState(null,'',hash);
       hashView();
       if(paperMode&&window.scrollY>90)window.scrollTo(0,0);

@@ -22,6 +22,7 @@ function verifyPaper(doc,slate){
  const t=doc.paper;
  proof(t?.schema===1&&t.first===4&&t.scale===10000&&t.minimum===6&&t.cap===200000&&typeof t.final==='boolean'&&t.games?.length===13);
  proof(Number.isInteger(t.start)&&t.start<=doc.asOf&&t.start<slate[3].kickoff-900&&t.start>slate[2].kickoff-900);
+ if(t.limits)proof(Object.entries({firstGame:13,kickoff:1798405500,openPct:70,loss:150000,initialOpenPct:30,initialLoss:50000,gamePct:10}).every(([k,v])=>t.limits[k]===v));
  const counts={waiting:0,checking:0,paired:0,pass:0,missing:0};
  const add=()=>({fills:0,units:0,open:0,settled:0,paid:0,openCost:0,closedCost:0,fees:0,closedFees:0,payout:0,net:0,priceMiss:0,riskPass:0,thin:0});
  const calc={fast:add(),control:add()};
@@ -67,12 +68,14 @@ function verifyPaper(doc,slate){
  for(const key of paperArms){
   const computed=calc[key];
   proof(Object.entries(computed).every(([k,n])=>t.totals[key][k]===n));
-  proof(computed.paid<=t.cap&&computed.net-computed.openCost>=-50000);
+  const cap=t.limits&&t.games.some(g=>g.game>=13&&g[key]?.qty)?150000:50000;
+  const previous=t.games.filter(g=>g.game<13&&g[key]?.qty).reduce((n,g)=>n+(g[key].net??-g[key].paid),0);
+  proof(computed.paid<=t.cap&&computed.net-computed.openCost>=-cap&&previous>=-50000);
  }
  proof(Object.entries(counts).every(([k,n])=>t.counts[k]===n));
  proof(t.final===!(counts.waiting||counts.checking||calc.fast.open||calc.control.open));
  if(lastPaper){
-  proof(lastPaper.start===t.start&&(!lastPaper.final||t.final));
+  proof((!lastPaper.limits||!!t.limits)&&lastPaper.start===t.start&&(!lastPaper.final||t.final));
   for(const [i,a] of lastPaper.games.entries()){
    const b=t.games[i];if(a.state==='waiting'||a.state==='checking')continue;
    proof(a.state===b.state&&a.team===b.team&&a.edge===b.edge&&a.ceiling===b.ceiling&&a.reason===b.reason);
@@ -122,7 +125,7 @@ function pnlGraph(t){
  <line x1="97" y1="${Y(0)}" x2="641" y2="${Y(0)}" stroke="#c2cede" stroke-dasharray="4 4"/>`;
  for(const y of [...new Set([hi,lo])])html+=`<text x="87" y="${Y(y)+4}" text-anchor="end">${(y<0?"−":"")+"$"+(Math.abs(y)/10000).toFixed(2)}</text>`;
  series.forEach((line,i)=>{
-   const col=i?'#008469':'#2756da';
+   const col=i?'var(--manual)':'var(--green)';
    html+=`<polyline fill="none" points="${line.map((v,k)=>X(k)+','+Y(v)).join(' ')}" stroke="${col}" stroke-width="${i?2.6:3.2}" ${i?'stroke-dasharray="6 5"':''}/>`;
    line.slice(1).forEach((v,j)=>{
      const g=data.games[done[j].game-1];const label=`${g.away} at ${g.home} · ${paperLabels[paperArms[i]]} · ${paperMoney(v,true)}`;
@@ -155,6 +158,7 @@ function paperWhy(r,k){
 }
 function paperDetail(r,g){
  let summary=`<p><b>${teams[g.away][0]} at ${teams[g.home][0]}</b> · Kickoff ${minuteStamp(r.kickoff)}</p>`;
+ summary+=`<p>Limits for game ${r.game} · 10% per game · ${r.game>=13&&lastPaper?.limits?'70% open · $15 loss cap':'30% open · $5 loss cap'}</p>`;
  if(r.team)summary+=`<p>${r.team} via ${r.contract} ${r.side} · ${pp(r.edge)} estimated edge after fees · ${cents(r.ceiling)} initial ask</p>`;
  switch(r.state){
   case 'waiting':return summary+`<p>Decision due ${minuteStamp(r.kickoff-900)}. Both portfolios use the same recorded signal.</p>`;
@@ -197,12 +201,18 @@ function renderPaper(){
  band.innerHTML=`<b>${label}</b><span>${detail}</span>`;
  pnlGraph(t);
  const focus=el('paperRows').contains(document.activeElement)?document.activeElement.dataset.paperGame:null;
- el('paperRows').innerHTML=t.games.map(paperRow).join('');
+ const same=t.games.filter(g=>g.state==='paired'&&g.fast.ask===g.control.ask).length;
+ text('paperParity',c.paired?`${same} of ${c.paired} paired games had the same ask at both checks. Positions here are simulated. Manual fills and live order holds are excluded.`:'Paired quotes will appear after both checks.');
+ text('paperPolicy',t.limits?'Games 4–12 used 30% open and a $5 loss cap. Games 13–16 use 70% and $15. Each clock keeps its own $20 allocation.':'Both clocks have a $20 allocation with a 30% open cap and a $5 loss cap.');
+ const past=r=>['pass','missing'].includes(r.state)||(r.state==='paired'&&!paperArms.some(k=>r[k].state==='open'));
+ const current=t.games.filter(r=>!past(r)),archive=t.games.filter(past);
+ const wasOpen=document.getElementById('paperHistory')?.open??false;
+ el('paperRows').innerHTML=current.map(paperRow).join('')+(archive.length?`<details id="paperHistory" ${wasOpen||!current.length?'open':''}><summary>Paper archive <span>${archive.length}</span></summary>${archive.map(paperRow).join('')}</details>`:'');
  if(focus)el('paperRows').querySelector('[data-paper-game="'+focus+'"]')?.focus({preventScroll:true});
 }
 function paperHelp(){
  modal('Paper comparison',`<p>We’re comparing fresh quotes 5 and 60 seconds after the scheduled 15-minute decision. Both start with the same locked model and initial offer. This view contains simulations only. The first three games predate the test.</p>
- <h3>Same rules for both</h3><p>Each simulated portfolio has its own $20 budget including fees. Each uses quarter-Kelly sizing, with at most 10% per game, 30% open and $5 of loss protection. Only observed settlements replenish available cash. The total spending cap never resets.</p>
+ <h3>Same rules for both</h3><p>Each simulated portfolio has its own $20 budget including fees. Each uses quarter-Kelly sizing and at most 10% per game. Through game 12 the limits were 30% open and $5 in losses. From game 13 they are 70% open and $15 in losses. Manual activity and unresolved live orders do not affect either paper book. Only observed settlements replenish available cash. The total spending cap never resets.</p>
  <h3>What counts as a fill?</h3><p>We keep the same side and original price limit. The simulated size must fit the displayed depth and the spread cannot exceed 12¢. The 60-second observation comes from the existing price check. A late or invalid pair is excluded. No orders are sent by this comparison.</p>
  <h3>Net profit</h3><p>Final payout minus cost and estimated taker fees on settled positions. A tie can pay 50¢ per contract. Fees use 7% × quantity × price × (1 − price), rounded up to $0.0001. ROI uses settled cost including fees. Open cost includes fees and stays separate from realized profit.</p>
  <p class="note">A visible quote does not guarantee a fill. Results can lag the venue. Thirteen games are a limited comparison.</p>`);
